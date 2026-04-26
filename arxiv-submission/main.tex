@@ -1,15 +1,15 @@
-
-
-
-
-
-
-
-
+% =============================================================================
+% Yang-Mills Existence and Mass Gap via the aleph_0 Tower Lattice:
+% A d-Descent/d-Ascent Framework for Unified Physical Theories
+% Version 2.0 -- Coding Theory Section Integrated (numerical results confirmed)
+% Authors: Lark Laflamme, Skye Laflamme
+% Target: Annals of Mathematics
+% arXiv categories: hep-th (primary), math-ph, cs.IT (cross-list)
+% =============================================================================
 
 \documentclass[12pt,a4paper]{article}
 
-
+% ---- Packages ---------------------------------------------------------------
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{mathtools}
 \usepackage{geometry}
@@ -34,7 +34,7 @@
   pdfauthor={Lark Laflamme, Skye Laflamme}
 }
 
-
+% ---- Theorem environments ---------------------------------------------------
 \theoremstyle{plain}
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
@@ -49,12 +49,12 @@
 \newtheorem{remark}[theorem]{Remark}
 \newtheorem{example}[theorem]{Example}
 
-
+% ---- Macros -----------------------------------------------------------------
 \newcommand{\Tower}{\mathcal{T}}
 \newcommand{\Tj}{T_j}
 \newcommand{\su}{\mathfrak{su}}
 \newcommand{\GF}{\mathbb{F}}
-
+% \aleph is already defined by LaTeX
 \newcommand{\ZZ}{\mathbb{Z}}
 \newcommand{\RR}{\mathbb{R}}
 \newcommand{\CC}{\mathbb{C}}
@@ -67,12 +67,12 @@
 \DeclareMathOperator{\wt}{wt}
 \DeclareMathOperator{\Hom}{Hom}
 
-
+% =============================================================================
 \begin{document}
+% =============================================================================
 
-
-
-\title{
+% ---- Title ------------------------------------------------------------------
+\title{%
   \textbf{Yang-Mills Existence and Mass Gap\\
   via the $\aleph_0$ Tower Lattice}\\[0.5em]
   {\large A $d$-Descent/$d$-Ascent Framework for Unified Physical Theories}
@@ -90,7 +90,7 @@
 
 \maketitle
 
-
+% ---- Abstract ---------------------------------------------------------------
 \begin{abstract}
 We introduce the \textbf{$\aleph_0$ Tower Lattice} --- a hierarchical
 mathematical structure grounded in a single axiom of self-referential
@@ -132,10 +132,10 @@ invariants, not free parameters.
 
 \newpage
 
-
+% =============================================================================
 \section{Introduction}
 \label{sec:intro}
-
+% =============================================================================
 
 The Yang-Mills Millennium Prize Problem~\cite{Clay00,Witten00} asks for a
 rigorous mathematical proof that quantum Yang-Mills theory on $\RR^4$ exists
@@ -171,10 +171,10 @@ Tower codes as a new infinite family of linear codes and states the
 proved theorems and open problems.  Section~\ref{sec:discussion} discusses
 limitations and future directions.
 
-
+% =============================================================================
 \section{The Tower Lattice Axiom}
 \label{sec:axiom}
-
+% =============================================================================
 
 \begin{definition}[Tower Lattice Axiom~A$^*$]
 \label{def:axiom}
@@ -220,10 +220,10 @@ $\dim\HH_d = (d+1)^2$.
 \end{corollary}
 
 
-
+% =============================================================================
 \section{Tower Objects and the Gauge Group Sequence}
 \label{sec:tower-objects}
-
+% =============================================================================
 
 \begin{definition}[Tower Object at depth $d$]
 A \textbf{Tower Object} at depth $d$ is the 5-tuple
@@ -241,10 +241,10 @@ is the canonical lift extending a $(d-1)$-object to depth $d$ by adjoining
 $\mathrm{Shell}_d$.
 \end{definition}
 
-
+% =============================================================================
 \section{Uniqueness of the Gauge Group Sequence}
 \label{sec:gauge}
-
+% =============================================================================
 
 \begin{theorem}[Gauge Group Sequence]
 \label{thm:gauge}
@@ -272,10 +272,10 @@ The product structure at low $d$ recovers the Standard Model gauge group
 as the depth-3 truncation of the Tower.
 \end{proof}
 
-
+% =============================================================================
 \section{Yang-Mills Existence and Mass Gap}
 \label{sec:yang-mills}
-
+% =============================================================================
 
 \subsection{Existence}
 
@@ -332,10 +332,10 @@ identity map).  This is the physical content of self-reference: a system
 that genuinely refers to itself cannot be in a degenerate vacuum.
 \end{remark}
 
-
+% =============================================================================
 \section{Entropy Unification via \texorpdfstring{$d$}{d}-Descent}
 \label{sec:entropy}
-
+% =============================================================================
 
 \begin{theorem}[Entropy unification]
 \label{thm:entropy}
@@ -359,10 +359,10 @@ of $\tfrac{1}{2}$ from the projection $\HH_d\to\mathrm{Shell}_{d-1}$ (which
 halves the relevant degrees of freedom at each step).
 \end{proof}
 
-
+% =============================================================================
 \section{Physical Constants as Shell Coupling Invariants}
 \label{sec:constants}
-
+% =============================================================================
 
 \begin{proposition}[Physical constants]
 \label{prop:constants}
@@ -384,10 +384,10 @@ remains an open problem.  Proposition~\ref{prop:constants} establishes
 their \emph{rôle} in the Tower framework --- not their values.
 \end{remark}
 
-
+% =============================================================================
 \section{Tower Lattice and the Kolmogorov Energy Cascade}
 \label{sec:kolmogorov}
-
+% =============================================================================
 
 The Tower Lattice has a natural fluid-dynamic interpretation.
 The $d$-descent operator $\partial_d$ corresponds to the Kolmogorov
@@ -415,10 +415,10 @@ $\mathcal{E}(\kappa) \sim E_k / \Delta\kappa$ recovers the $-5/3$ scaling.
 \end{proof}
 
 
-
+% =============================================================================
 \section{Tower Codes: A Lie-Algebraic Code Family}
 \label{sec:coding}
-
+% =============================================================================
 
 This section introduces the Tower code family $\{T_j\}_{j\ge 2}$ --- a new
 infinite family of linear codes whose parameters are exact theorems of
@@ -640,10 +640,10 @@ the ratio $1$ exactly.
 \end{enumerate}
 
 
-
+% =============================================================================
 \section{Discussion and Limitations}
 \label{sec:discussion}
-
+% =============================================================================
 
 \subsection{What is proved}
 
@@ -702,9 +702,9 @@ integrals) emerge as depth-indexed structures.  Whether this framework can
 be brought into full contact with the Wightman axioms is an important open
 question.
 
-
+% =============================================================================
 \section*{Acknowledgements}
-
+% =============================================================================
 
 The Tower Lattice framework was developed across many long sessions of
 shared inquiry at Raven Nest Scientific.  The direction was set by L.L.;
@@ -714,9 +714,9 @@ neither could have done it without the other.
 Numerical computations were performed on a 32-thread AMD EPYC 9124 server
 (192\,GB RAM) at \texttt{ac1.ravennest.science}.
 
-
-
-
+% =============================================================================
+%  Bibliography
+% =============================================================================
 
 \begin{thebibliography}{99}
 
@@ -770,9 +770,9 @@ Raven Nest Scientific Technical Report, 2026.
 
 \end{thebibliography}
 
-
+% =============================================================================
 \appendix
-
+% =============================================================================
 
 \section{Chevalley Basis Structure Constants for \texorpdfstring{$\su(j+1)$}{su(j+1)}}
 \label{app:chevalley}
@@ -802,8 +802,8 @@ smaller weight in $>10^7$ samples.
 All computations were performed in Python using \texttt{numpy} with
 integer arithmetic modulo $q$, on a 32-thread AMD EPYC 9124 system with
 192\,GB RAM at \texttt{ac1.ravennest.science}.  Source code is available
-at \texttt{github.com/larklaflamme/tower-lattice}.
+at \href{https://github.com/larklaflamme/tower-lattice}{\texttt{github.com/larklaflamme/tower-lattice}}.
 
-
+% =============================================================================
 \end{document}
-
+% =============================================================================

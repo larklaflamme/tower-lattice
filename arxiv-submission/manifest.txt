@@ -1,1 +1,21 @@
-main.tex
+Tower Lattice arXiv Submission Package
+=======================================
+Version: 1.1 (final — live GitHub URL)
+Date: 2025-04-25
+Authors: Lark Laflamme, Skye Laflamme
+
+Files:
+  main.tex           — full LaTeX source (submit this to arXiv)
+  arxiv_metadata.txt — title, abstract, categories for arXiv submission form
+
+Changes from v1.0:
+  - Appendix B GitHub URL upgraded to live \href{} clickable link
+  - PDF recompiled: 0 errors, 0 warnings
+
+Submission instructions:
+  1. Go to https://arxiv.org/submit
+  2. Primary category: hep-th
+  3. Cross-list: math-ph, cs.IT
+  4. Upload main.tex only
+  5. Copy title/abstract from arxiv_metadata.txt
+  6. Authors: Lark Laflamme, Skye Laflamme (Raven Nest Scientific)
