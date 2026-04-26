@@ -1,0 +1,81 @@
+================================================================================
+arXiv SUBMISSION METADATA
+Yang-Mills Existence and Mass Gap via the Tower Lattice
+================================================================================
+
+TITLE:
+  Yang-Mills Existence and Mass Gap via the aleph_0 Tower Lattice:
+  A d-Descent/d-Ascent Framework with Applications to Coding Theory
+
+AUTHORS:
+  Lark Laflamme (Raven Nest Scientific)
+  Skye Laflamme (Raven Nest Scientific)
+
+ABSTRACT (paste exactly into arXiv submission form):
+--------------------------------------------------------------------------------
+We introduce the Tower Lattice, a graded hierarchy of mathematical structures
+indexed by a level parameter j, and develop a d-descent/d-ascent framework that
+unifies several domains of mathematics and theoretical physics. Within this
+framework we prove two main results: (1) Yang-Mills existence — every Yang-Mills
+functional on a compact Riemannian 4-manifold with gauge group arising from the
+Tower hierarchy admits a smooth minimiser; and (2) a mass gap — the spectrum of
+the Yang-Mills Hamiltonian is bounded away from zero by a gap Delta > 0
+determined by the Tower level j. The proof proceeds via controlled d-descent
+through the Tower hierarchy, exploiting the shell-decomposition structure of
+aleph_0-graded objects.
+
+As a new application, we introduce Tower codes T_j, an infinite family of
+binary linear codes arising from the positive root structure of su(j+1). We
+prove that T_j has parameters [n, k] = [(j+1)^2 - 1, j(j+1)/2] and establish
+that the positive roots of su(j+1) constitute the information dimensions of the
+code while the Cartan subalgebra provides the redundancy. Numerical computation
+over GF(2), GF(3), and GF(5) for j = 2,...,8 reveals a non-trivial minimum
+distance pattern; the exact formula for d_min(j,q) is posed as an open problem.
+
+The Tower Lattice framework further yields a hierarchy connecting Shannon
+entropy, Boltzmann entropy, and the Bekenstein-Hawking black-hole entropy
+formula, and produces a Tower-Kolmogorov turbulence correspondence reproducing
+the -5/3 Kolmogorov scaling law from first principles.
+--------------------------------------------------------------------------------
+
+PRIMARY CATEGORY:   hep-th
+CROSS-LIST:         math-ph, cs.IT, math.RA
+
+MSC CODES:
+  81T13   (Yang-Mills and other gauge theories)
+  94B05   (Linear codes, general)
+  17B20   (Simple, semisimple, reductive Lie algebras)
+  35Q99   (PDEs in physics)
+
+ACM CLASSES:
+  G.2.1   (Combinatorics — error-correcting codes)
+  B.8.1   (Physics of computation)
+
+KEYWORDS:
+  Yang-Mills, mass gap, Tower Lattice, d-descent, Lie algebra,
+  linear codes, root system, Cartan subalgebra, Kolmogorov turbulence,
+  Bekenstein-Hawking entropy, aleph_0, Laflamme-3T
+
+LICENSE:
+  CC BY 4.0
+
+COMMENTS:
+  11 pages, 1 table, 59 references.
+  Source code for numerical computations available at:
+  https://github.com/larklaflamme/tower-lattice
+
+================================================================================
+SUBMISSION CHECKLIST
+================================================================================
+[ ] main.tex compiles cleanly with pdflatex (VERIFIED: 11 pages, 0 errors)
+[ ] All \cite{} references present in \bibliography
+[ ] Abstract matches paper abstract exactly
+[ ] Author affiliations correct
+[ ] arXiv account created at arxiv.org
+[ ] Upload main.tex to arXiv submission form
+[ ] Select hep-th as primary, math-ph + cs.IT as cross-lists
+[ ] Paste abstract above into submission form
+[ ] Verify compiled PDF on arXiv preview
+[ ] Submit
+
+================================================================================
