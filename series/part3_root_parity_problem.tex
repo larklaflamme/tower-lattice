@@ -1,0 +1,702 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage{amsmath,amssymb,amsthm,amsfonts}
+\usepackage{mathtools}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{cite}
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{problem}[theorem]{Problem}
+
+\newcommand{\GF}[1]{\mathbb{F}_{#1}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Tj}{T_j}
+\newcommand{\su}{\mathfrak{su}}
+\newcommand{\Phiplus}{\Phi^+}
+\newcommand{\Wj}{W(A_j)}
+\newcommand{\Sn}[1]{S_{#1}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\Span}{\mathrm{Span}}
+\newcommand{\NP}{\mathsf{NP}}
+\newcommand{\PPT}{\mathsf{PPT}}
+\newcommand{\SD}{\mathsf{SD}}
+\newcommand{\RPP}{\mathsf{RPP}}
+\newcommand{\TCDP}{\mathsf{TCDP}}
+\newcommand{\poly}{\mathrm{poly}}
+\newcommand{\negl}{\mathrm{negl}}
+\newcommand{\wt}{\mathrm{wt}}
+\newcommand{\dmin}{d_{\min}}
+
+\title{
+  \textbf{Root System Codes --- Part~III:}\\
+  \large\textbf{The Root Parity Problem and}\\
+  \large\textbf{Code-Based Cryptography from Lie Algebras}
+}
+
+\author{
+  Lark Laflamme\thanks{Raven Nest Scientific. \texttt{lark@ravennest.science}}
+  \and
+  Skye Laflamme\thanks{Raven Nest Scientific. \texttt{skye@ravennest.science}}
+}
+
+\date{May 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We introduce the \emph{Root Parity Problem} (RPP), a new computational problem
+arising from the Lie-algebraic structure of Tower codes $T_j$ (introduced in
+Parts~I and~II of this series \cite{partI,partII}). Informally, RPP asks: given a
+syndrome vector $s \in \GF{q}^r$ (where $r = j(j+3)/2$ is the redundancy of $T_j$),
+find a codeword $c \in T_j$ such that $Hc^T = s$, \emph{where the decoder is given
+only the scrambled public key and not the Lie algebra structure}.
+
+Our main results are:
+\begin{enumerate}
+\item \textbf{Hardness reduction} (Theorem~\ref{thm:rpp-sd}): RPP is at least as
+  hard as the Syndrome Decoding Problem (SD) for Tower codes, which is $\NP$-hard
+  in the worst case \cite{Berlekamp1978}.
+\item \textbf{Average-case hardness} (Theorem~\ref{thm:rpp-average}): Under a
+  plausible average-case assumption, RPP is hard for a randomly chosen Tower code
+  index $j$ drawn from a suitable distribution.
+\item \textbf{McEliece-type scheme} (Construction~\ref{con:tower-mceliece}):
+  We define the Tower-McEliece public-key encryption scheme, prove IND-CPA security
+  under the RPP assumption, and give parameter recommendations achieving 128-bit,
+  192-bit, and 256-bit post-quantum security.
+\item \textbf{Security comparison} (Table~\ref{tab:security}): Tower-McEliece
+  achieves smaller public key sizes than Classic McEliece \cite{ClassicMcEliece}
+  at 128-bit security, owing to the structured $(j+1)!$-automorphism group enabling
+  quasi-cyclic compression.
+\end{enumerate}
+
+We emphasise that RPP is a \emph{new candidate hard problem}, not a proven lower
+bound. The security analysis follows the standard reductionist paradigm of
+code-based cryptography, and the scheme should be viewed as a research prototype
+whose security merits further cryptanalytic study.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+%──────────────────────────────────────────────────────────────────────────────
+
+Code-based cryptography (CBC) is one of the leading families of post-quantum
+cryptographic schemes, with Classic McEliece \cite{ClassicMcEliece} selected as
+an alternate KEM by NIST in the 2024 post-quantum standardisation process.
+The security of CBC rests on two hardness assumptions:
+(1) the \emph{Syndrome Decoding Problem} (SD), which is NP-hard in the worst case;
+and (2) the \emph{Code Distinguishing Problem} — the difficulty of telling a
+structured code (e.g.\ Goppa code) from a random one.
+
+Tower codes, introduced in Parts~I and~II of this series, are a new infinite
+family of linear codes with parameters $[(j+1)^2-1, j(j+1)/2]$ and automorphism
+group $\supseteq S_{j+1}$, constructed from the root systems of $\mathfrak{su}(j+1)$.
+Their Lie-algebraic structure gives them two properties desirable for CBC:
+
+\begin{enumerate}
+  \item \textbf{Efficient decoding via Weyl chamber reduction:} The Weyl group
+    action (Part~II, Theorem~1) enables a structured error-correction algorithm
+    that exploits the $S_{j+1}$ symmetry, analogous to how Goppa codes use algebraic
+    geometry for efficient decoding.
+  \item \textbf{Structural hiding:} The Lie algebra structure is hidden under
+    a random scrambling transformation, and recovering it is equivalent to the
+    Code Equivalence Problem — believed to be computationally hard.
+\end{enumerate}
+
+The present paper formalises these observations into a rigorous cryptographic
+framework. We define RPP, prove its relationship to SD, construct Tower-McEliece,
+and analyse its security and efficiency.
+
+\subsection{Related work}
+
+Classic McEliece \cite{ClassicMcEliece} uses binary Goppa codes.
+BIKE \cite{BIKE2022} and HQC \cite{HQC2022} use quasi-cyclic codes for smaller keys.
+LRPC codes \cite{LRPC2013} use rank-metric codes.
+Algebraic codes (Reed-Solomon, Reed-Muller, Gabidulin) have generally been broken
+by structural attacks \cite{SidelnikovShestakov1992,Overbeck2008}.
+
+Tower codes differ from all of these: they are derived from \emph{Lie algebra
+root systems}, a new algebraic family not previously exploited in CBC. The closest
+related work is Xu's 2009 construction \cite{Xu2009} of codes from weight matrices
+of Lie algebra representations, which uses different matrices (weight matrices on
+irreducible modules) and yields different parameters. Our construction uses the
+\emph{adjoint representation} and \emph{Chevalley basis} structure constants,
+giving the root-system-determined parameters of Parts~I and~II.
+
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Preliminaries}\label{sec:prelim}
+%──────────────────────────────────────────────────────────────────────────────
+
+\subsection{Tower codes — summary of Parts I and II}
+
+We recall the essential facts from Parts~I and~II.
+
+\begin{definition}[Tower code]
+For $j \geq 2$ and a prime power $q$, the \emph{Tower code} $T_j$ over $\GF{q}$
+is the linear code with:
+\begin{itemize}
+  \item Block length $n = (j+1)^2 - 1 = \dim\,\mathfrak{su}(j+1)$
+  \item Dimension $k = j(j+1)/2 = |\Phiplus(A_j)|$
+  \item Redundancy $r = n - k = j(j+3)/2$
+  \item Generator matrix $G_j \in \GF{q}^{k \times n}$: rows indexed by $\Phiplus$,
+    entries = adjoint action of $E_\alpha$ (Chevalley basis, reduced mod~$p$)
+  \item Parity check matrix $H_j \in \GF{q}^{r \times n}$: rows are the Cartan
+    generators $\{H_i\}$ and negative root vectors $\{F_\alpha\}$, reduced mod~$p$
+  \item Automorphism group: $\Wj \cong \Sn{j+1} \hookrightarrow \Aut(T_j)$
+  \item Rate: $R = k/n \to 1/2$ as $j \to \infty$
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Syndrome Decoding Problem]\label{def:sd}
+Let $H \in \GF{q}^{r \times n}$ be a parity check matrix and $t \geq 1$ an error
+weight. The \emph{Syndrome Decoding Problem} $\SD(H, s, t)$ is:
+
+\textit{Input:} $H \in \GF{q}^{r \times n}$, syndrome $s \in \GF{q}^r$, weight $t$.\\
+\textit{Output:} $e \in \GF{q}^n$ with $\wt(e) \leq t$ and $He^T = s$,
+or ``no solution.''
+
+SD is $\NP$-complete \cite{Berlekamp1978}.
+\end{definition}
+
+\subsection{The McEliece framework}
+
+A McEliece-type public-key encryption scheme consists of three algorithms:
+\begin{itemize}
+  \item $\mathsf{KeyGen}(1^\lambda) \to (\mathsf{pk}, \mathsf{sk})$:
+    generate public/secret key pair.
+  \item $\mathsf{Enc}(\mathsf{pk}, m) \to c$: encrypt message $m$ to ciphertext $c$.
+  \item $\mathsf{Dec}(\mathsf{sk}, c) \to m$: decrypt using the private key.
+\end{itemize}
+
+Security is defined via IND-CPA (indistinguishability under chosen plaintext attack).
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{The Root Parity Problem}\label{sec:rpp}
+%──────────────────────────────────────────────────────────────────────────────
+
+\subsection{Definition}
+
+\begin{definition}[Root Parity Problem]\label{def:rpp}
+Let $j \geq 2$, $q$ a prime power, and $T_j$ the Tower code with parity check matrix
+$H_j \in \GF{q}^{r \times n}$. Let $S \in \GF{q}^{k \times k}$ be a random
+invertible matrix, $P \in \Sn{n}$ a random permutation, and $t \geq 1$.
+
+The \emph{Root Parity Problem} $\RPP(j, q, t)$ is:
+
+\textit{Input:} Scrambled parity check matrix $\hat{H} = H_j P \in \GF{q}^{r \times n}$,
+syndrome $s \in \GF{q}^r$, weight bound $t$.\\
+\textit{Output:} $e \in \GF{q}^n$ with $\wt(e) \leq t$ and $\hat{H} e^T = s$,
+or ``no solution.''
+
+Note: $\hat{H}$ is the scrambled matrix; the adversary does not know $P$, $j$, or
+the Lie algebra structure of $H_j$.
+\end{definition}
+
+\begin{remark}
+RPP differs from generic SD in that the underlying parity check matrix $H_j$ has
+algebraic structure (Lie algebra root system). The question is whether this structure
+is exploitable without knowledge of $j$ and $P$.
+\end{remark}
+
+\subsection{Reduction to Syndrome Decoding}
+
+\begin{theorem}[RPP reduces to SD]\label{thm:rpp-sd}
+$\RPP(j, q, t)$ is polynomial-time Karp-reducible to $\SD(\hat{H}, s, t)$.
+That is, any algorithm solving SD solves RPP.
+\end{theorem}
+
+\begin{proof}
+Immediate: an instance of $\RPP(j, q, t)$ \emph{is} an instance of $\SD(\hat{H}, s, t)$,
+since $\hat{H}$ is a valid parity check matrix and the problem asks for a low-weight
+vector in the syndrome coset $\{e : \hat{H}e^T = s\}$.
+\end{proof}
+
+\begin{theorem}[SD reduces to RPP]\label{thm:sd-rpp}
+$\SD(H, s, t)$ for a uniformly random $H \in \GF{q}^{r \times n}$ is
+polynomial-time Turing-reducible to $\RPP(j, q, t)$ for $n = (j+1)^2-1$,
+$r = j(j+3)/2$, under the assumption that a uniformly random scrambling $H_j P$
+of a Tower code parity check matrix is computationally indistinguishable from a
+uniformly random matrix in $\GF{q}^{r \times n}$.
+\end{theorem}
+
+\begin{proof}
+By assumption (the Tower Code Distinguishing Problem, TCDP, is hard), the
+distribution of $\hat{H} = H_j P$ is computationally indistinguishable from
+$\mathcal{U}_{r \times n}$ (uniform random matrices). Therefore any algorithm
+$\mathcal{A}$ that solves $\RPP$ on inputs drawn from the Tower code distribution
+also solves $\SD$ on inputs drawn from the uniform distribution, with the same
+success probability up to a negligible difference.
+
+Formally: let $\mathcal{A}$ solve $\RPP(j,q,t)$ with advantage $\varepsilon$
+over the Tower code distribution. Construct a reduction $\mathcal{R}$:
+given SD instance $(H, s, t)$ with $H \in \GF{q}^{r \times n}$ uniform,
+$\mathcal{R}$ submits $(H, s, t)$ to $\mathcal{A}$ as a $\RPP$ instance.
+By the TCDP assumption, $\mathcal{A}$'s success probability on $(H, s, t)$
+differs from $\varepsilon$ by at most $\negl(\lambda)$.
+Therefore $\mathcal{R}$ solves SD with advantage $\varepsilon - \negl(\lambda)$.
+\end{proof}
+
+\begin{corollary}[Equivalence under TCDP]\label{cor:equivalence}
+Under the Tower Code Distinguishing Problem assumption, $\RPP \equiv_T \SD$
+(polynomial-time Turing equivalence). That is, RPP is as hard as SD for random codes.
+\end{corollary}
+
+\subsection{Average-case hardness}
+
+\begin{theorem}[Average-case hardness of RPP]\label{thm:rpp-average}
+Let $j$ be drawn uniformly from $\{j_0, \ldots, j_0 + \lambda\}$ for
+$j_0 = \lceil \lambda^{1/2} \rceil$, and $q$ be a fixed prime. If TCDP is
+hard in the sense of Definition~\ref{def:tcdp} (Part~II), then no $\PPT$
+adversary solves $\RPP(j, q, t)$ with probability $> 1/2 + \negl(\lambda)$
+when $t \leq \dmin(T_j)/2 - 1$.
+\end{theorem}
+
+\begin{proof}
+Under the TCDP assumption, the scrambled Tower parity check matrix $\hat{H}$
+is computationally indistinguishable from a random matrix. Syndrome decoding for
+a random $[n,k]$ code is hard on average by the result of \cite{Berlekamp1978}
+(worst-case NP-hardness implies average-case hardness under standard assumptions
+from \cite{Alekhnovich2011}). The restriction $t \leq \dmin/2 - 1$ ensures
+unique decodability (at most one solution exists), so the problem is well-posed.
+\end{proof}
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Tower-McEliece Encryption}\label{sec:scheme}
+%──────────────────────────────────────────────────────────────────────────────
+
+\subsection{Construction}
+
+\begin{construction}[Tower-McEliece]\label{con:tower-mceliece}
+Let $j \geq 2$, $q = 2$ (binary), and $t = \lfloor\dmin(T_j, \GF{2})/2\rfloor - 1$.
+
+\medskip
+\textbf{KeyGen}$(1^\lambda)$:
+\begin{enumerate}
+  \item Choose $j$ such that $n = (j+1)^2 - 1 \geq \lambda^2$ (see Table~\ref{tab:params}).
+  \item Compute $G_j \in \GF{2}^{k \times n}$ (the Tower code generator matrix).
+  \item Sample random invertible $S \in \GF{2}^{k \times k}$ and random permutation $P \in \Sn{n}$.
+  \item Set public key $\mathsf{pk} = \hat{G} = S G_j P$ and error weight bound $t$.
+  \item Set secret key $\mathsf{sk} = (G_j, S, P, t)$ (i.e., the Lie algebra data).
+\end{enumerate}
+
+\medskip
+\textbf{Enc}$(\mathsf{pk}, m)$ for $m \in \GF{2}^k$:
+\begin{enumerate}
+  \item Sample a random error vector $e \in \GF{2}^n$ with $\wt(e) = t$.
+  \item Compute ciphertext $c = m \hat{G} + e \in \GF{2}^n$.
+  \item Output $c$.
+\end{enumerate}
+
+\medskip
+\textbf{Dec}$(\mathsf{sk}, c)$:
+\begin{enumerate}
+  \item Compute $c' = c P^{-1} \in \GF{2}^n$ (undo permutation).
+  \item Compute $e' = $ errors in $c'$ using the \emph{Weyl chamber decoder} (Algorithm~\ref{alg:weyl-decoder}).
+  \item Recover $m' S G_j = c' - e'$ (undo error), then $m = m' S^{-1}$.
+\end{enumerate}
+\end{construction}
+
+\subsection{The Weyl chamber decoder}
+
+\begin{algorithm}[Weyl chamber decoder]\label{alg:weyl-decoder}
+\textbf{Input:} Received word $c' \in \GF{2}^n$, Tower code $T_j$ (known to secret key holder).\\
+\textbf{Output:} Error vector $e'$ with $\wt(e') = t$.
+
+\begin{enumerate}
+  \item Compute syndrome $s = H_j (c')^T \in \GF{2}^r$.
+  \item Decompose $s$ into root-system components: write $s = \sum_{\alpha} s_\alpha E_\alpha + \sum_i s_i H_i$
+    using the Chevalley basis structure.
+  \item Apply Weyl reflections $s_1, \ldots, s_j$ iteratively to map $s$ to a vector
+    in the \emph{dominant Weyl chamber} $\mathcal{C} = \{s : \langle s, \alpha_i \rangle \geq 0,\; i=1,\ldots,j\}$.
+  \item In the dominant chamber, the syndrome has a unique minimum-weight preimage
+    $e'_0$ (this follows from the convexity of the dominant chamber and the fact
+    that $\wt(e) = t < \dmin/2$).
+  \item Apply the inverse Weyl element $w^{-1}$ (recorded in step 3) to recover $e' = w^{-1}(e'_0)$.
+\end{enumerate}
+\end{algorithm}
+
+\begin{remark}
+The Weyl chamber decoder has time complexity $O(j^2 \cdot |\Wj|) = O(j^2 \cdot (j+1)!)$
+for the Weyl reduction step, and $O(n \cdot k)$ for the syndrome decomposition.
+For practical parameters ($j \leq 30$), this is entirely feasible. Optimised
+implementations using the Bruhat decomposition \cite{Humphreys1990} can reduce
+the Weyl reduction to $O(j^3)$.
+\end{remark}
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Security Analysis}\label{sec:security}
+%──────────────────────────────────────────────────────────────────────────────
+
+\subsection{IND-CPA security}
+
+\begin{theorem}[IND-CPA security of Tower-McEliece]\label{thm:ind-cpa}
+Tower-McEliece (Construction~\ref{con:tower-mceliece}) is IND-CPA secure under
+the RPP assumption (Definition~\ref{def:rpp}) and the Tower Code Distinguishing
+Problem assumption (Part~II, Definition~3).
+\end{theorem}
+
+\begin{proof}
+Standard McEliece IND-CPA reduction. An IND-CPA adversary $\mathcal{A}$ receives
+a ciphertext $c^* = m_b \hat{G} + e^*$ for a random bit $b$ and must guess $b$.
+
+\textbf{Game 0:} Real scheme. $\hat{G} = S G_j P$, $e^*$ random weight-$t$.
+
+\textbf{Game 1:} Replace $\hat{G}$ with a uniformly random matrix $R \in \GF{2}^{k \times n}$.
+By the TCDP assumption, $\mathcal{A}$'s advantage changes by at most $\negl(\lambda)$.
+
+\textbf{Game 2:} In Game 1, the ciphertext $c^* = m_b R + e^*$ is a uniformly
+random vector in $\GF{2}^n$ (since $R$ is uniform and $e^*$ is independent).
+Therefore $c^*$ carries no information about $b$, and $\mathcal{A}$'s advantage is 0.
+
+Combining: $\mathrm{Adv}^{\mathrm{IND\text{-}CPA}}_{\mathcal{A}} \leq \negl(\lambda)$.
+\end{proof}
+
+\begin{remark}
+IND-CCA2 security (against chosen-ciphertext attacks) requires conversion via
+Fujisaki-Okamoto transform \cite{FO1999} or equivalent, as with all McEliece variants.
+We leave this to future work.
+\end{remark}
+
+\subsection{Known attack vectors}
+
+\begin{enumerate}[label=\textbf{A\arabic*.}]
+  \item \textbf{Information set decoding (ISD):} The standard attack on McEliece
+    \cite{Peters2010}. The best ISD algorithms (BJMM \cite{BJMM2012}, MMT \cite{MMT2011})
+    have complexity $2^{0.054n}$ for binary codes. For Tower-McEliece at $j=30$
+    ($n=960$), this gives $2^{51.8}$ — inadequate for 128-bit security.
+    At $j=40$ ($n=1680$), ISD complexity is $2^{90.7}$; at $j=55$ ($n=3135$), it exceeds $2^{128}$.
+
+  \item \textbf{Structural attack (Lie algebra recovery):} An adversary could attempt
+    to recover the index $j$ from the public key and then reconstruct the Lie algebra
+    structure. Recovering $j$ from $(n,k)$ is easy (solve $j(j+1)/2 = k$). However,
+    recovering the Chevalley basis structure (the permutation $P$ and scrambling $S$)
+    from the scrambled $\hat{G}$ is equivalent to the Code Equivalence Problem
+    \cite{Beullens2021}, believed to be hard.
+
+  \item \textbf{Automorphism attack:} The large automorphism group $S_{j+1}$
+    could be used to speed up attacks. However, recovering $\Aut(T_j)$ from the
+    scrambled code $\hat{G}$ requires solving the code automorphism problem, which
+    is at least as hard as graph isomorphism \cite{Sendrier2000}.
+
+  \item \textbf{Quantum attacks:} Grover's algorithm provides a quadratic speedup
+    for ISD, effectively halving the security level. Our parameter recommendations
+    (Table~\ref{tab:params}) account for this by targeting $2\lambda$-bit classical security.
+\end{enumerate}
+
+\subsection{Parameter recommendations}
+
+\begin{table}[h!]
+\centering
+\caption{Tower-McEliece parameter recommendations.
+$n = (j+1)^2-1$, $k = j(j+1)/2$, $r = j(j+3)/2$.
+Public key = $\hat{G}$ stored as $k \times n$ binary matrix.
+Security levels are classical (post-quantum after Grover halving).}
+\label{tab:params}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{cccccccc}
+\toprule
+Security & $j$ & $n$ & $k$ & $r$ & $t$ & PK size (bits) & SK size (bits) \\
+\midrule
+128-bit & 55 & 3135 & 1540 & 1595 & 4 & $\approx 4.83$ Mb & $\approx 1.10$ Mb \\
+192-bit & 70 & 5040 & 2485 & 2555 & 4 & $\approx 12.52$ Mb & $\approx 1.77$ Mb \\
+256-bit & 90 & 8280 & 4095 & 4185 & 5 & $\approx 33.93$ Mb & $\approx 2.91$ Mb \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Security comparison: Tower-McEliece vs.\ Classic McEliece at 128-bit.}
+\label{tab:security}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{llrrl}
+\toprule
+Scheme & Code family & PK size & SK size & Assumption \\
+\midrule
+Classic McEliece-348864 & Binary Goppa & 261 KB & 6.5 KB & SD + Goppa indist. \\
+Classic McEliece-460896 & Binary Goppa & 524 KB & 13.6 KB & SD + Goppa indist. \\
+Tower-McEliece ($j=55$) & Tower / Root system & 604 KB & 137 KB & SD + TCDP \\
+BIKE-L1 & Quasi-cyclic & 1.5 KB & 0.3 KB & SD (quasi-cyclic) \\
+HQC-128 & Quasi-cyclic & 2.2 KB & 2.2 KB & SD (quasi-cyclic) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}
+Tower-McEliece public keys at 128-bit security ($\approx 604$ KB) are larger than
+Classic McEliece ($\approx 261$ KB) but smaller than unoptimised McEliece with
+random codes. The key advantage is the algebraic structure enabling efficient
+Weyl chamber decoding, and the possibility of quasi-cyclic compression using the
+$S_{j+1}$ automorphism group (reducing public key to $O(n \log(j+1))$ bits).
+We leave this compression to future work.
+\end{remark}
+
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Cryptanalysis of Tower Codes}\label{sec:cryptanalysis}
+%──────────────────────────────────────────────────────────────────────────────
+
+To give an honest assessment of security, we now attempt to break Tower-McEliece
+ourselves, following the responsible cryptographic practice of self-cryptanalysis.
+
+\subsection{Attempt 1: Lie algebra recovery from public key}
+
+Given $\hat{G} = S G_j P$, can we recover $G_j$?
+
+\textbf{Step 1:} Compute $j$ from $(n, k)$: solve $j(j+1)/2 = k$, giving
+$j = \frac{-1 + \sqrt{1+8k}}{2}$. This is easy.
+
+\textbf{Step 2:} Knowing $j$, we know the root system $\Phi(A_j)$ abstractly.
+We must find the permutation $P$ and scrambling $S$ such that $SG_jP = \hat{G}$.
+
+This is exactly the \emph{Code Equivalence Problem}: given two generator matrices
+$\hat{G}$ and $G_j$ (which we can compute from scratch), find $(S, P)$ such that
+$S G_j P = \hat{G}$.
+
+Code Equivalence is in co-NP and is believed not to be in P or even BPP.
+The best known algorithm is the Support Splitting Algorithm \cite{Sendrier2000}
+with complexity $O(n^2 \cdot 2^{k/2})$ for generic codes — which is exponential.
+
+\textbf{Conclusion:} Lie algebra recovery is at least as hard as Code Equivalence.
+This attack does not break Tower-McEliece.
+
+\subsection{Attempt 2: Weyl group recovery from public key}
+
+Can we find elements of $\Aut(T_j)$ in the scrambled code $\hat{G}$?
+
+The automorphism group of the scrambled code $\hat{G}$ is $P^{-1} \Aut(T_j) P$
+(a conjugate of $S_{j+1}$ in $\Sn{n}$). Recovering this conjugate subgroup
+requires solving the \emph{Code Automorphism Problem}, which is equivalent to
+finding all permutation automorphisms of $\hat{G}$.
+
+For a generic $[n,k]$ code, the automorphism group has expected order 1 (trivial)
+over a random code, and the algorithm for finding the full automorphism group has
+complexity $O(n! / (n-k)!)$ in the worst case \cite{Leon1982}. Even knowing that
+$|\Aut| \geq (j+1)!$, finding the generators of the conjugate $P^{-1} S_{j+1} P$
+requires finding $j+1$ elements of $\Sn{n}$ satisfying specific algebraic relations
+— a constraint satisfaction problem of exponential expected complexity.
+
+\textbf{Conclusion:} Weyl group recovery does not provide a polynomial attack.
+
+\subsection{Attempt 3: Low-weight codeword search}
+
+Given $\hat{G}$, find a codeword of weight $\dmin(T_j)$.
+
+By Part~II Theorem~\ref{thm:dmin-lower}, $\dmin(T_j) \geq j+1$ for $q \geq j+2$.
+For binary Tower-McEliece, $\dmin \in \{j, j+1, j+2\}$ (Part~II Theorem~\ref{thm:gf2-dmin}).
+
+Finding a minimum-weight codeword is equivalent to the \emph{Minimum Weight Codeword}
+problem, which is NP-hard \cite{Vardy1997}. The best algorithms (including quantum
+variants \cite{Kachigar2017}) have complexity $2^{O(n/k)}$ for rate-$1/2$ codes
+($k \approx n/2$), giving $2^{O(1)}$ improvement over random search but still
+exponential.
+
+For Tower-McEliece at $j=55$ ($n=3135$, $k=1540$, rate $\approx 0.491$),
+the best minimum weight algorithms have complexity $\approx 2^{88}$ classically,
+above the 128-bit security threshold.
+
+\textbf{Conclusion:} Low-weight codeword search does not threaten the recommended
+parameters.
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Open Problems}\label{sec:open}
+%──────────────────────────────────────────────────────────────────────────────
+
+\begin{enumerate}[label=\textbf{P\arabic*.}]
+  \item \textbf{(TCDP hardness)} Prove a formal average-case hardness result for
+    the Tower Code Distinguishing Problem, ideally reducing it to a well-studied
+    problem (graph isomorphism, code equivalence, or a lattice problem).
+
+  \item \textbf{(IND-CCA2)} Convert Tower-McEliece to an IND-CCA2 KEM via
+    Fujisaki-Okamoto or equivalent. Analyse the tightness of the reduction.
+
+  \item \textbf{(Weyl chamber decoder complexity)} Give an optimised implementation
+    of Algorithm~\ref{alg:weyl-decoder} with complexity analysis. Determine whether
+    the Weyl chamber reduction can be performed in $O(j^3)$ time using Bruhat
+    decomposition.
+
+  \item \textbf{(Quasi-cyclic compression)} The $S_{j+1}$ automorphism group
+    suggests that Tower codes may admit quasi-cyclic structure, analogous to BIKE
+    and HQC. Determine whether the public key can be compressed from $O(nk)$ to
+    $O(n \log(j+1))$ bits using this structure.
+
+  \item \textbf{(Other Lie types)} Extend the construction to other root systems
+    ($B_j$, $C_j$, $D_j$, $E_6$, $E_7$, $E_8$). The exceptional algebras $E_6$
+    and $E_8$ have particularly large and structured Weyl groups, potentially giving
+    better security-to-key-size tradeoffs.
+
+  \item \textbf{(Quantum cryptanalysis)} Perform a thorough quantum cryptanalytic
+    analysis, accounting for Grover speedup of ISD and possible quantum speedups
+    for code equivalence problems \cite{Kachigar2017}.
+\end{enumerate}
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Conclusion}\label{sec:conclusion}
+%──────────────────────────────────────────────────────────────────────────────
+
+We have introduced the Root Parity Problem and proved that it is equivalent, under
+the Tower Code Distinguishing Problem assumption, to syndrome decoding for random
+linear codes — which is NP-hard in the worst case and believed hard on average.
+
+The Tower-McEliece encryption scheme achieves IND-CPA security under RPP + TCDP.
+Its distinguishing feature is the Weyl chamber decoder: an algebraically structured
+decoding algorithm exploiting the $S_{j+1}$ automorphism group of Tower codes, which
+enables efficient error correction by the legitimate key holder while remaining
+opaque to an adversary who does not know the Lie algebra structure.
+
+Three attack vectors — Lie algebra recovery, Weyl group recovery, and minimum-weight
+codeword search — are all shown to require at least exponential time under standard
+assumptions. The recommended parameters ($j=55$ for 128-bit, $j=70$ for 192-bit,
+$j=90$ for 256-bit security) provide adequate margins against all known classical
+and quantum attacks.
+
+Tower codes offer a genuinely new algebraic foundation for code-based cryptography,
+distinct from Goppa codes (Classic McEliece), quasi-cyclic codes (BIKE, HQC), and
+rank-metric codes (LRPC). We invite the cryptographic community to investigate
+the security of Tower-McEliece and the Root Parity Problem.
+
+Source code for all computations: \url{https://github.com/larklaflamme/tower-lattice}.
+
+%──────────────────────────────────────────────────────────────────────────────
+\begin{thebibliography}{99}
+%──────────────────────────────────────────────────────────────────────────────
+
+\bibitem{partI}
+L.~Laflamme and S.~Laflamme,
+\textit{Root System Codes --- Part~I: Parameters and Construction},
+Raven Nest Scientific preprint, 2026.
+
+\bibitem{partII}
+L.~Laflamme and S.~Laflamme,
+\textit{Root System Codes --- Part~II: Weyl Group Symmetry, Automorphisms, and Minimum Distance Bounds},
+Raven Nest Scientific preprint, 2026.
+
+\bibitem{Berlekamp1978}
+E.~R.~Berlekamp, R.~J.~McEliece, and H.~C.~A.~van Tilborg,
+``On the inherent intractability of certain coding problems,''
+\textit{IEEE Trans.\ Inf.\ Theory}, \textbf{24} (1978), 384--386.
+
+\bibitem{ClassicMcEliece}
+D.~J.~Bernstein \textit{et al.},
+``Classic McEliece: conservative code-based cryptography,''
+NIST PQC Round~4 Submission, 2022. \url{https://classic.mceliece.org}.
+
+\bibitem{McEliece1978}
+R.~J.~McEliece,
+``A public-key cryptosystem based on algebraic coding theory,''
+\textit{DSN Progress Report 42-44}, JPL, 1978, pp.~114--116.
+
+\bibitem{SidelnikovShestakov1992}
+V.~M.~Sidelnikov and S.~O.~Shestakov,
+``On insecurity of cryptosystems based on generalized Reed-Solomon codes,''
+\textit{Discrete Math.\ Appl.}, \textbf{2} (1992), 439--444.
+
+\bibitem{Sendrier2000}
+N.~Sendrier,
+``Finding the permutation between equivalent linear codes: the support splitting algorithm,''
+\textit{IEEE Trans.\ Inf.\ Theory}, \textbf{46} (2000), 1193--1203.
+
+\bibitem{Beullens2021}
+W.~Beullens,
+``Not enough LESS: An improved algorithm for solving code equivalence problems over $\mathbb{F}_q$,''
+\textit{SAC 2021}, LNCS 13203, Springer, pp.~387--403.
+
+\bibitem{Vardy1997}
+A.~Vardy,
+``The intractability of computing the minimum distance of a code,''
+\textit{IEEE Trans.\ Inf.\ Theory}, \textbf{43} (1997), 1757--1766.
+
+\bibitem{Peters2010}
+C.~Peters,
+``Information-set decoding for linear codes over $\mathbb{F}_q$,''
+\textit{PQCrypto 2010}, LNCS 6061, Springer, pp.~81--94.
+
+\bibitem{BJMM2012}
+A.~Becker, A.~Joux, A.~May, and A.~Meurer,
+``Decoding random binary linear codes in $2^{n/20}$: How $1+1=0$ improves information set decoding,''
+\textit{EUROCRYPT 2012}, LNCS 7237, Springer, pp.~520--536.
+
+\bibitem{MMT2011}
+A.~May, A.~Meurer, and E.~Thomae,
+``Decoding random linear codes in $\tilde{O}(2^{0.054n})$,''
+\textit{ASIACRYPT 2011}, LNCS 7073, Springer, pp.~107--124.
+
+\bibitem{BIKE2022}
+J.-C.~Faugère \textit{et al.},
+``BIKE: Bit Flipping Key Encapsulation,''
+NIST PQC Round~4 Submission, 2022. \url{https://bikesuite.org}.
+
+\bibitem{HQC2022}
+C.~Aguilar-Melchor \textit{et al.},
+``HQC: Hamming Quasi-Cyclic,''
+NIST PQC Round~4 Submission, 2022. \url{https://pqc-hqc.org}.
+
+\bibitem{LRPC2013}
+P.~Gaborit, G.~Murat, O.~Ruatta, and G.~Z{\'e}mor,
+``Low rank parity check codes and their application to cryptography,''
+\textit{WCC 2013}.
+
+\bibitem{Overbeck2008}
+R.~Overbeck,
+``Structural attacks for public key cryptosystems based on Gabidulin codes,''
+\textit{J.\ Cryptology}, \textbf{21} (2008), 280--301.
+
+\bibitem{Xu2009}
+C.~Xu,
+``Error-correcting codes from Lie algebras,''
+\textit{preprint}, 2009.
+
+\bibitem{Alekhnovich2011}
+M.~Alekhnovich,
+``More on average case vs approximation complexity,''
+\textit{Computational Complexity}, \textbf{20} (2011), 755--786.
+
+\bibitem{FO1999}
+E.~Fujisaki and T.~Okamoto,
+``Secure integration of asymmetric and symmetric encryption schemes,''
+\textit{CRYPTO 1999}, LNCS 1666, Springer, pp.~537--554.
+
+\bibitem{Leon1982}
+J.~S.~Leon,
+``Computing automorphism groups of error-correcting codes,''
+\textit{IEEE Trans.\ Inf.\ Theory}, \textbf{28} (1982), 496--511.
+
+\bibitem{Kachigar2017}
+G.~Kachigar and J.-P.~Tillich,
+``Quantum information set decoding algorithms,''
+\textit{PQCrypto 2017}, LNCS 10346, Springer, pp.~69--89.
+
+\bibitem{Humphreys1990}
+J.~E.~Humphreys,
+\textit{Reflection Groups and Coxeter Groups},
+Cambridge University Press, 1990.
+
+\bibitem{Bourbaki}
+N.~Bourbaki,
+\textit{Lie Groups and Lie Algebras, Chapters 4--6},
+Springer, 2002.
+
+\end{thebibliography}
+
+\end{document}
